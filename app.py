@@ -97,11 +97,19 @@ def translate_abstract(abstract):
     return "".join(translated)
 def render_library(df):
     st.subheader("文献阅读")
-    st.caption("按发表日期排序 · 摘要来自数据源 · 链接可能受出版商访问权限限制")
+    st.caption("摘要来自数据源 · 链接可能受出版商访问权限限制")
     months = df["发表日期"].astype(str).str[:7].value_counts().sort_index()
     fig = go.Figure(go.Bar(x=months.index, y=months.values, marker_color="#18a6a0"))
     fig.update_layout(title="发表趋势", height=230, margin=dict(l=20, r=20, t=45, b=20), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", yaxis_title="篇数")
     st.plotly_chart(fig, use_container_width=True)
+    options = st.columns(2)
+    only_abstract = options[0].checkbox("只看有摘要", key="only_abstract", on_change=lambda: st.session_state.update(reading_page=1))
+    order = options[1].selectbox("阅读排序", ["发表日期（最新）", "被引次数（最高）"], key="reading_order", on_change=lambda: st.session_state.update(reading_page=1))
+    df = df[df["摘要"].fillna("").astype(str).str.strip().ne("")] if only_abstract else df
+    if order == "被引次数（最高）": df = df.assign(_cites=pd.to_numeric(df["被引"], errors="coerce").fillna(0)).sort_values("_cites", ascending=False, kind="stable")
+    st.caption(f"阅读列表：{len(df)} 篇；筛选与排序不影响图表和全量导出。")
+    if df.empty: st.info("没有符合条件的文献。"); return
+    if st.session_state.get("reading_page", 1) > max(1, (len(df) + 9) // 10): st.session_state["reading_page"] = 1
     pages = max(1, (len(df) + 9) // 10)
     page = 1 if pages == 1 else st.number_input("页码", min_value=1, max_value=pages, value=1, step=1, key="reading_page")
     st.caption(f"第 {page} / {pages} 页 · 每页 10 篇")
