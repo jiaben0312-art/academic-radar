@@ -138,6 +138,23 @@ def render_library(df):
                     if k in st.session_state:
                         st.markdown("**中文摘要 · 机器翻译**")
                         st.write(st.session_state[k])
+@st.cache_data(ttl=86400, show_spinner=False)
+def translate_query(query):
+    response = requests.get("https://translate.googleapis.com/translate_a/single", params={"client": "gtx", "sl": "auto", "tl": "en", "dt": "t", "q": query}, timeout=20)
+    response.raise_for_status()
+    result = "".join(piece[0] for piece in response.json()[0] if piece[0]).strip()
+    if not result or result == query: raise ValueError("Translation unavailable")
+    return result
+def resolve_query(query, mode):
+    query = query.strip()
+    if mode != "主题关键词" or not re.search(r"[\u3400-\u9fff\uf900-\ufaff]", query): return query
+    try:
+        translated = translate_query(query)
+    except Exception:
+        st.error("中文关键词翻译不可用，请稍后重试或输入英文关键词。")
+        st.stop()
+    st.info("英文检索词（Google 机器翻译，仅供参考）: " + translated)
+    return translated
 @st.cache_data(ttl=900, show_spinner=False)
 def fetch_and_process_papers(keyword, start_str, end_str, limit, mode="主题关键词"):
     url = "https://api.openalex.org/works"
@@ -222,6 +239,7 @@ def fetch_and_process_papers(keyword, start_str, end_str, limit, mode="主题关
 # ==========================================
 # 5. 主程序渲染
 # ==========================================
+st.caption("主题关键词支持中文，检索时通过 Google 翻译成英文。译文仅供参考，也可直接输入英文。")
 if search_clicked:
     st.session_state["radar_params"] = (search_keyword, start_date, end_date, max_papers); st.session_state["radar_mode"] = search_mode
     st.session_state.pop("reading_page", None); st.session_state.pop("reading_filter", None)
@@ -241,7 +259,7 @@ if "radar_params" in st.session_state:
         end_str = end_date.strftime("%Y-%m-%d")
         
         with st.spinner(f"正在全速抓取 {start_str} 至 {end_str} 期间的大数据，可能需要十几秒，请耐心等待..."):
-            df = fetch_and_process_papers(search_keyword.strip(), start_str, end_str, max_papers, st.session_state.get("radar_mode", "主题关键词"))
+            df = fetch_and_process_papers(resolve_query(search_keyword, st.session_state.get("radar_mode", "主题关键词")), start_str, end_str, max_papers, st.session_state.get("radar_mode", "主题关键词"))
         
         if df.empty:
             st.error("未获取到文献。若上方有请求失败提示，请稍后重试；否则可放宽日期范围或更换关键词。")
