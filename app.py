@@ -18,8 +18,9 @@ import datetime
 # 1. 网页全局配置 & Session State 初始化
 # ==========================================
 st.set_page_config(page_title="全球学术前沿雷达", page_icon="📡", layout="wide")
-st.title("📡 全球学术前沿文献雷达 (展示优化版)")
-st.markdown("已优化大数据量展示！智能提取核心领域，巨幅表格直观呈现，双独立日期精确检索。")
+st.markdown("""<style>.stApp {background:#f5f8fc;color:#172b46;} header[data-testid="stHeader"] {background:rgba(245,248,252,.96);} [data-testid="stMainBlockContainer"] {max-width:1200px;padding-top:2.4rem;padding-bottom:4rem;} section[data-testid="stSidebar"] {background:#ffffff;border-right:1px solid #dce5ef;} section[data-testid="stSidebar"] h2 {font-size:1.1rem;color:#183654;letter-spacing:.01em;} h1 {color:#102d4b;letter-spacing:-.035em;} h2,h3 {color:#183654;} .radar-eyebrow {display:inline-block;color:#176b85;background:#e0f2f4;border:1px solid #c4e4e8;border-radius:999px;padding:.35rem .8rem;font-size:.72rem;font-weight:700;letter-spacing:.12em;} [data-testid="stMetric"] {background:#fff;border:1px solid #dce5ef;border-radius:16px;padding:1.1rem 1.25rem;box-shadow:0 4px 18px rgba(31,58,87,.05);} [data-testid="stMetricValue"] {color:#123a58;} [data-testid="stAlert"] {border-radius:12px;} [data-testid="stPlotlyChart"],[data-testid="stDataFrame"] {background:#fff;border:1px solid #dce5ef;border-radius:16px;padding:.6rem;} section[data-testid="stSidebar"] [data-baseweb="input"] {background:#f7f9fc;border:1px solid #d9e3ef;border-radius:10px;} button[data-testid="stBaseButton-secondary"] {border:1px solid #d2e0eb;border-radius:10px;color:#24516b;background:#f5f9fc;} button[data-testid="stBaseButton-primary"] {border:0;border-radius:10px;background:#176b85;color:#fff;font-weight:700;} button:focus-visible {outline:3px solid #59b9ca;outline-offset:2px;} @media (max-width:700px) {[data-testid="stMainBlockContainer"] {padding-top:1.5rem;} [data-testid="stMetric"] {padding:.85rem;}}</style><div class="radar-eyebrow">RESEARCH RADAR &nbsp; / &nbsp; OPENALEX</div>""", unsafe_allow_html=True)
+st.title("全球学术前沿文献雷达")
+st.markdown("探索最新研究，查看领域分布与期刊影响力。")
 st.caption("数据来自 OpenAlex，结果按发表日期排序，相关性请自行核验。IF 为内置参考值，未标注来源和年份，可能过时；未匹配不代表 IF 为零，请以官方来源为准。")
 
 if 'search_input' not in st.session_state:
@@ -261,3 +262,5 @@ if st.sidebar.button("🚀 开始深度检索", type="primary", use_container_wi
                     )
                 }
             )
+
+else: st.markdown("""<div style="margin-top:1.5rem;padding:2rem;border:1px solid #dce5ef;border-radius:18px;background:#fff;box-shadow:0 6px 24px rgba(31,58,87,.05)"><div style="color:#176b85;font-size:.78rem;font-weight:700;letter-spacing:.08em">开始探索</div><h3 style="margin:.65rem 0;color:#183654">发现与你相关的研究</h3><p style="color:#536b82;line-height:1.6">在左侧设置检索条件，即可查看文献、领域分布和期刊影响力。</p><div style="display:flex;flex-wrap:wrap;gap:.75rem;color:#24516b;font-weight:600"><span>01 输入关键词</span><span>→ 02 选择日期</span><span>→ 03 开始检索</span></div></div>""", unsafe_allow_html=True)
