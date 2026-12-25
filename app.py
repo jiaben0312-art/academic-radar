@@ -23,25 +23,23 @@ st.markdown("""<style>.stApp{background:#f1f7f6;color:#173447} [data-testid="stM
 if 'search_input' not in st.session_state:
     st.session_state.search_input = "photocatalysis VOCs"
 
-if 'search_history' not in st.session_state:
-    st.session_state.search_history = ["machine learning catalyst", "photocatalysis VOCs", "glaucoma"]
-
-def set_search_term(term):
-    st.session_state.search_input = term
-
+if 'search_history' not in st.session_state: st.session_state.search_history = [("主题关键词", "machine learning catalyst"), ("主题关键词", "photocatalysis VOCs"), ("主题关键词", "glaucoma")]
+st.session_state.search_history = [h if isinstance(h, tuple) else ("DOI" if h.lower().startswith(("10.", "https://doi.org/")) else "主题关键词", h) for h in st.session_state.search_history]
+def set_search_term(mode, term): st.session_state.search_input = term; st.session_state.search_mode = mode
+    
 # ==========================================
 # 2. 侧边栏：高级交互面板
 # ==========================================
 with st.sidebar:
     st.header("🕒 搜索历史")
     history_cols = st.columns(2)
-    for i, term in enumerate(reversed(st.session_state.search_history[-6:])): 
+    for i, (mode, term) in enumerate(reversed(st.session_state.search_history[-6:])):
         history_cols[i % 2].button(
-            f"🔍 {term[:12]}..." if len(term)>12 else f"🔍 {term}", 
+            f"{mode}: {term[:12]}..." if len(term) > 12 else f"{mode}: {term}",
             key=f"hist_{i}", 
             help=term,
             on_click=set_search_term, 
-            args=(term,)
+            args=(mode, term),
         )
         
     st.markdown("---")
@@ -61,7 +59,7 @@ with st.sidebar:
         end_date = st.date_input("结束日期", value=today, max_value=today)
 
     max_papers = st.slider("📑 最大抓取数量 (拉得越多等得越久)", min_value=100, max_value=3000, value=1000, step=100)
-st.markdown("""<div style="background:linear-gradient(120deg,#102f42,#087d7b);border-radius:22px;padding:2rem;color:white;margin:0 0 1.3rem"><div style="font-size:.75rem;letter-spacing:.16em;color:#9fe8db">RESEARCH RADAR · OPEN ALEX / CROSSREF</div><h1 style="color:white;margin:.5rem 0">从一个问题，发现相关研究</h1><p style="color:#d5eeeb;margin:0">检索文献、阅读摘要、观察趋势并导出结果</p></div>""", unsafe_allow_html=True); search_cols = st.columns([2, 5]); search_mode = search_cols[0].selectbox("搜索方式", ["主题关键词", "文章标题", "作者", "期刊", "DOI"]); search_keyword = search_cols[1].text_input("输入检索内容", key="search_input", placeholder="输入主题、标题、作者、期刊或 DOI"); search_clicked = st.button("开始检索", type="primary", use_container_width=True); st.caption("在左侧调整日期和数量。标题、作者、期刊为 Crossref 相关性检索，不保证精确匹配；DOI 精确查找并忽略日期。"); st.caption("数据来自 OpenAlex 或 Crossref，覆盖可能不完整。IF 为未标注来源和年份的内置参考值，可能过时；未匹配不代表为零，请以官方来源为准。")
+st.markdown("""<div style="background:linear-gradient(120deg,#102f42,#087d7b);border-radius:22px;padding:2rem;color:white;margin:0 0 1.3rem"><div style="font-size:.75rem;letter-spacing:.16em;color:#9fe8db">RESEARCH RADAR · OPEN ALEX / CROSSREF</div><h1 style="color:white;margin:.5rem 0">从一个问题，发现相关研究</h1><p style="color:#d5eeeb;margin:0">检索文献、阅读摘要、观察趋势并导出结果</p></div>""", unsafe_allow_html=True); search_cols = st.columns([2, 5]); search_mode = search_cols[0].selectbox("搜索方式", ["主题关键词", "文章标题", "作者", "期刊", "DOI"], key="search_mode"); search_keyword = search_cols[1].text_input("输入检索内容", key="search_input", placeholder="输入主题、标题、作者、期刊或 DOI"); search_clicked = st.button("开始检索", type="primary", use_container_width=True); st.caption("在左侧调整日期和数量。标题、作者、期刊为 Crossref 相关性检索，不保证精确匹配；DOI 精确查找并忽略日期。"); st.caption("数据来自 OpenAlex 或 Crossref，覆盖可能不完整。IF 为未标注来源和年份的内置参考值，可能过时；未匹配不代表为零，请以官方来源为准。")
 
 # ==========================================
 # 3. 史诗级全学科影响因子大字典 
@@ -232,8 +230,8 @@ if "radar_params" in st.session_state:
     search_keyword, start_date, end_date, max_papers = st.session_state["radar_params"]
     
     
-    if search_keyword and search_keyword not in st.session_state.search_history:
-        st.session_state.search_history.append(search_keyword)
+    if search_keyword and (st.session_state.get("radar_mode", "主题关键词"), search_keyword) not in st.session_state.search_history:
+        st.session_state.search_history.append((st.session_state.get("radar_mode", "主题关键词"), search_keyword))
     
     # 确保起始日期不晚于结束日期
     if not search_keyword.strip() or (start_date > end_date and st.session_state.get("radar_mode") != "DOI"):
