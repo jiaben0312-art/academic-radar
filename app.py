@@ -89,6 +89,50 @@ super_if_dict_lower = {k.lower(): v for k, v in SUPER_IF_DICT.items()}
 # 4. 核心抓取函数
 # ==========================================
 # 每次检索重新请求，避免缓存失败或不完整的结果
+def decode_abstract(index): return " ".join(word for _, word in sorted((position, word) for word, positions in (index or {}).items() for position in positions))
+@st.cache_data(ttl=86400, show_spinner=False)
+def translate_abstract(abstract):
+    translated = []
+    for start in range(0, len(abstract), 2500):
+        response = requests.get("https://translate.googleapis.com/translate_a/single", params={"client": "gtx", "sl": "auto", "tl": "zh-CN", "dt": "t", "q": abstract[start:start+2500]}, timeout=20)
+        response.raise_for_status()
+        translated.append("".join(piece[0] for piece in response.json()[0] if piece[0]))
+    return "".join(translated)
+def render_library(df):
+    st.subheader("文献阅读")
+    st.caption("按发表日期排序 · 摘要来自 OpenAlex · 链接可能受出版商访问权限限制")
+    months = df["发表日期"].astype(str).str[:7].value_counts().sort_index()
+    fig = go.Figure(go.Bar(x=months.index, y=months.values, marker_color="#18a6a0"))
+    fig.update_layout(title="发表趋势", height=230, margin=dict(l=20, r=20, t=45, b=20), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", yaxis_title="篇数")
+    st.plotly_chart(fig, use_container_width=True)
+    pages = max(1, (len(df) + 9) // 10)
+    page = 1 if pages == 1 else st.number_input("页码", min_value=1, max_value=pages, value=1, step=1, key="reading_page")
+    st.caption(f"第 {page} / {pages} 页 · 每页 10 篇")
+    for i, row in df.iloc[(page-1)*10:page*10].iterrows():
+        with st.container(border=True):
+            st.markdown("#### " + str(row["标题"]))
+            st.caption(f'{row["发表日期"]} · {row["期刊名"]} · 被引 {row["被引"]} 次')
+            if row["作者"]: st.caption(row["作者"])
+            link = row["原文链接"] or ""
+            if link.startswith("https://"): st.link_button("打开原文 / 文献记录 ↗", link)
+            with st.expander("查看摘要与中文翻译"):
+                abstract = row["摘要"]
+                if not abstract:
+                    st.info("OpenAlex 未提供摘要。")
+                else:
+                    st.markdown("**原文摘要**")
+                    st.write(abstract)
+                    st.caption("点击翻译将摘要发送至 Google 翻译。机器翻译仅供参考。")
+                    k = "translation_" + str(hash(abstract))
+                    if st.button("翻译为中文", key="translate_button_" + str(i)):
+                        try:
+                            st.session_state[k] = translate_abstract(abstract)
+                        except Exception:
+                            st.warning("翻译暂不可用，请稍后重试。")
+                    if k in st.session_state:
+                        st.markdown("**中文摘要 · 机器翻译**")
+                        st.write(st.session_state[k])
+@st.cache_data(ttl=900, show_spinner=False)
 def fetch_and_process_papers(keyword, start_str, end_str, limit):
     url = "https://api.openalex.org/works"
     papers_data = []
@@ -115,7 +159,7 @@ def fetch_and_process_papers(keyword, start_str, end_str, limit):
         if not results: break
             
         for item in results:
-            source = item.get("primary_location", {}).get("source")
+            source = (item.get("primary_location") or {}).get("source")
             journal = source.get("display_name", "Unknown") if source else "Unknown"
             
             concepts = item.get("concepts", [])
@@ -134,7 +178,7 @@ def fetch_and_process_papers(keyword, start_str, end_str, limit):
                 "期刊名": journal,
                 "领域聚类": sub_field,
                 "DOI": clean_doi,          
-                "原文链接": raw_doi_url      
+                "原文链接": raw_doi_url or (item.get("primary_location") or {}).get("landing_page_url") or item.get("id") or "", "摘要": decode_abstract(item.get("abstract_inverted_index")), "作者": ", ".join((a.get("author") or {}).get("display_name", "") for a in (item.get("authorships") or [])[:5]), "被引": item.get("cited_by_count") or 0
             })
             if len(papers_data) >= limit: break
             
@@ -156,6 +200,12 @@ def fetch_and_process_papers(keyword, start_str, end_str, limit):
 # 5. 主程序渲染
 # ==========================================
 if st.sidebar.button("🚀 开始深度检索", type="primary", use_container_width=True):
+    st.session_state["radar_params"] = (search_keyword, start_date, end_date, max_papers)
+    st.session_state.pop("reading_page", None)
+    fetch_and_process_papers.clear()
+if "radar_params" in st.session_state:
+    search_keyword, start_date, end_date, max_papers = st.session_state["radar_params"]
+    
     
     if search_keyword and search_keyword not in st.session_state.search_history:
         st.session_state.search_history.append(search_keyword)
@@ -183,6 +233,7 @@ if st.sidebar.button("🚀 开始深度检索", type="primary", use_container_wi
             col2.metric("成功匹配 IF 数量", f"{len(df_with_if)} 篇")
             col3.metric("IF 匹配率", f"{match_rate:.1f}%")
 
+            render_library(df)
             if not df_with_if.empty:
                 st.subheader("📊 领域热度与质量双轴图")
                 
