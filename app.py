@@ -187,7 +187,7 @@ def fetch_and_process_papers(keyword, start_str, end_str, limit):
     if not papers_data:
         try:
             import html
-            params = {"query.bibliographic": keyword, "filter": f"from-pub-date:{start_str},until-pub-date:{end_str}", "select": "DOI,title,container-title,published,issued,abstract,author,URL,is-referenced-by-count", "rows": min(limit, 100), "sort": "score", "order": "desc"}
+            params = {"query.bibliographic": keyword, "filter": f"type:journal-article,from-pub-date:{start_str},until-pub-date:{end_str}", "select": "DOI,title,container-title,published,issued,abstract,author,URL,is-referenced-by-count", "rows": min(limit, 100), "sort": "score", "order": "desc"}
             response = requests.get("https://api.crossref.org/works", params=params, timeout=20)
             response.raise_for_status()
             for item in response.json().get("message", {}).get("items", []):
@@ -197,7 +197,7 @@ def fetch_and_process_papers(keyword, start_str, end_str, limit):
                 abstract = html.unescape(re.sub(r"<[^>]+>", " ", item.get("abstract") or "")).strip()
                 authors = ", ".join(" ".join(filter(None, [a.get("given"), a.get("family")])) for a in (item.get("author") or [])[:5])
                 papers_data.append({"发表日期": date, "标题": (item.get("title") or ["No Title"])[0], "期刊名": (item.get("container-title") or ["Unknown"])[0], "领域聚类": "Crossref 未提供", "DOI": doi, "原文链接": item.get("URL") or ("https://doi.org/" + doi if doi else ""), "摘要": abstract, "作者": authors, "被引": item.get("is-referenced-by-count") or 0})
-            papers_data.sort(key=lambda row: row["发表日期"], reverse=True); st.info("OpenAlex 无结果或不可用；已查询 Crossref（最多 100 条，未提供领域分类）。")
+            papers_data.sort(key=lambda row: row["发表日期"], reverse=True); st.info("OpenAlex 无结果或不可用；已查询 Crossref（仅期刊文章，按相关度选取最多 100 条并按日期展示；未提供领域分类）。")
         except Exception:
             st.warning("Crossref 暂不可用，请稍后重试。")
             
