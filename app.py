@@ -18,8 +18,8 @@ import datetime
 # 1. 网页全局配置 & Session State 初始化
 # ==========================================
 st.set_page_config(page_title="全球学术前沿雷达", page_icon="📡", layout="wide")
-st.markdown("""<style>.stApp {background:#f3f7f7;color:#173447;} header[data-testid="stHeader"] {background:rgba(243,247,247,.96);} [data-testid="stMainBlockContainer"] {max-width:1600px;padding-top:5rem;padding-bottom:4rem;} section[data-testid="stSidebar"] {background:#fff;border-right:1px solid #dce8e8;} section[data-testid="stSidebar"] h2 {font-size:1.1rem;color:#183c4b;} h2,h3 {color:#183c4b;} .radar-hero {position:relative;overflow:hidden;border-radius:22px;padding:2.25rem 2.5rem;background:radial-gradient(circle at 85% 15%,#1a6670 0,transparent 40%),linear-gradient(125deg,#102f42,#15515a);box-shadow:0 16px 38px rgba(18,61,70,.16);} .hero-copy {position:relative;z-index:1;max-width:65%;} .hero-kicker {color:#8ddbd1;font-size:.72rem;font-weight:800;letter-spacing:.16em;} .radar-hero h1 {color:#fff;font-size:clamp(2rem,3vw,3rem);letter-spacing:-.035em;line-height:1.17;margin:.8rem 0 .65rem;padding:0;} .hero-intro {color:#d2e9e6;font-size:1.05rem;line-height:1.6;margin:0;} .hero-tags {display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.3rem;} .hero-tags span {color:#d4efeb;border:1px solid rgba(183,234,225,.3);background:rgba(255,255,255,.06);border-radius:999px;padding:.3rem .75rem;font-size:.76rem;} .radar-rings {position:absolute;right:3%;top:50%;transform:translateY(-50%);width:19rem;height:19rem;border:1px solid rgba(151,225,215,.28);border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 37px,rgba(151,225,215,.22) 38px 39px),linear-gradient(transparent 49.7%,rgba(151,225,215,.2) 50%,transparent 50.3%),linear-gradient(90deg,transparent 49.7%,rgba(151,225,215,.2) 50%,transparent 50.3%);} .radar-rings:after {content:"";position:absolute;left:68%;top:29%;width:9px;height:9px;border-radius:50%;background:#a5eee1;box-shadow:0 0 0 8px rgba(165,238,225,.12),0 0 22px #80e8d8;} [data-testid="stMetric"] {background:#fff;border:1px solid #dce8e8;border-radius:16px;padding:1.1rem 1.25rem;box-shadow:0 6px 22px rgba(22,63,70,.05);} [data-testid="stMetricValue"] {color:#145b61;} [data-testid="stAlert"] {border-radius:12px;} [data-testid="stPlotlyChart"],[data-testid="stDataFrame"] {background:#fff;border:1px solid #dce8e8;border-radius:16px;padding:.6rem;} section[data-testid="stSidebar"] [data-baseweb="input"] {background:#f7faf9;border:1px solid #d7e6e4;border-radius:10px;} button[data-testid="stBaseButton-secondary"] {border:1px solid #d3e5e2;border-radius:10px;color:#24565b;background:#f5faf9;} button[data-testid="stBaseButton-primary"] {border:0;border-radius:10px;background:#136e71;color:#fff;font-weight:700;} button:focus-visible {outline:3px solid #54bdb1;outline-offset:2px;} @media (max-width:700px) {[data-testid="stMainBlockContainer"] {padding-top:4.5rem;} .radar-hero {padding:1.6rem;} .hero-copy {max-width:none;} .radar-rings {display:none;} [data-testid="stMetric"] {padding:.85rem;}}</style><div class="radar-hero"><div class="hero-copy"><div class="hero-kicker">RESEARCH RADAR &nbsp; / &nbsp; OPENALEX + CROSSREF</div><h1>全球学术前沿<br>文献雷达</h1><p class="hero-intro">探索最新研究，查看领域分布与期刊影响力。</p><div class="hero-tags"><span>文献检索</span><span>摘要阅读</span><span>趋势洞察</span></div></div><div class="radar-rings" aria-hidden="true"></div></div>""", unsafe_allow_html=True)
-st.caption("数据来自 OpenAlex（备用 Crossref），结果按发表日期排序，相关性请自行核验。IF 为内置参考值，未标注来源和年份，可能过时；未匹配不代表 IF 为零，请以官方来源为准。")
+st.markdown("""<style>.stApp{background:#f1f7f6;color:#173447} [data-testid="stMainBlockContainer"]{max-width:1200px;padding-top:3rem} [data-testid="stSidebar"]{background:#fff} div.stButton>button{border-radius:10px} </style>""", unsafe_allow_html=True)
+
 if 'search_input' not in st.session_state:
     st.session_state.search_input = "photocatalysis VOCs"
 
@@ -47,7 +47,7 @@ with st.sidebar:
     st.markdown("---")
     st.header("⚙️ 检索参数设置")
     
-    search_keyword = st.text_input("🔍 检索关键词", key="search_input")
+    
     
     # 💡 核心改动 1：彻底分离日期选择，变成两个独立的输入框
     st.markdown("📅 **发表日期范围**")
@@ -61,6 +61,7 @@ with st.sidebar:
         end_date = st.date_input("结束日期", value=today, max_value=today)
 
     max_papers = st.slider("📑 最大抓取数量 (拉得越多等得越久)", min_value=100, max_value=3000, value=1000, step=100)
+st.markdown("""<div style="background:linear-gradient(120deg,#102f42,#087d7b);border-radius:22px;padding:2rem;color:white;margin:0 0 1.3rem"><div style="font-size:.75rem;letter-spacing:.16em;color:#9fe8db">RESEARCH RADAR · OPEN ALEX / CROSSREF</div><h1 style="color:white;margin:.5rem 0">从一个问题，发现相关研究</h1><p style="color:#d5eeeb;margin:0">检索文献、阅读摘要、观察趋势并导出结果</p></div>""", unsafe_allow_html=True); search_cols = st.columns([2, 5]); search_mode = search_cols[0].selectbox("搜索方式", ["主题关键词", "文章标题", "作者", "期刊", "DOI"]); search_keyword = search_cols[1].text_input("输入检索内容", key="search_input", placeholder="输入主题、标题、作者、期刊或 DOI"); search_clicked = st.button("开始检索", type="primary", use_container_width=True); st.caption("在左侧调整日期和数量。标题、作者、期刊为 Crossref 相关性检索，不保证精确匹配；DOI 精确查找并忽略日期。"); st.caption("数据来自 OpenAlex 或 Crossref，覆盖可能不完整。IF 为未标注来源和年份的内置参考值，可能过时；未匹配不代表为零，请以官方来源为准。")
 
 # ==========================================
 # 3. 史诗级全学科影响因子大字典 
@@ -103,6 +104,7 @@ def render_library(df):
     fig.update_layout(title="发表趋势", height=230, margin=dict(l=20, r=20, t=45, b=20), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", yaxis_title="篇数")
     st.plotly_chart(fig, use_container_width=True)
     options = st.columns(2)
+    local_term = st.text_input("在阅读列表中筛选标题、作者或期刊", key="reading_filter", on_change=lambda: st.session_state.update(reading_page=1)); df = df[df[["标题", "作者", "期刊名"]].fillna("").astype(str).apply(lambda col: col.str.contains(local_term.strip(), case=False, regex=False)).any(axis=1)] if local_term.strip() else df; st.caption("此筛选仅影响阅读列表，不改变图表或 CSV。")
     only_abstract = options[0].checkbox("只看有摘要", key="only_abstract", on_change=lambda: st.session_state.update(reading_page=1))
     order = options[1].selectbox("阅读排序", ["发表日期（最新）", "被引次数（最高）"], key="reading_order", on_change=lambda: st.session_state.update(reading_page=1))
     df = df[df["摘要"].fillna("").astype(str).str.strip().ne("")] if only_abstract else df
@@ -138,12 +140,12 @@ def render_library(df):
                         st.markdown("**中文摘要 · 机器翻译**")
                         st.write(st.session_state[k])
 @st.cache_data(ttl=900, show_spinner=False)
-def fetch_and_process_papers(keyword, start_str, end_str, limit):
+def fetch_and_process_papers(keyword, start_str, end_str, limit, mode="主题关键词"):
     url = "https://api.openalex.org/works"
     papers_data = []
     page = 1
     
-    while len(papers_data) < limit:
+    while mode == "主题关键词" and len(papers_data) < limit:
         params = {
             "search": keyword,
             "filter": f"from_publication_date:{start_str},to_publication_date:{end_str}",
@@ -191,20 +193,21 @@ def fetch_and_process_papers(keyword, start_str, end_str, limit):
         time.sleep(0.1) 
     if not papers_data:
         try:
-            import html
+            import html; from urllib.parse import quote
             params = {"query.bibliographic": keyword, "filter": f"type:journal-article,from-pub-date:{start_str},until-pub-date:{end_str}", "select": "DOI,title,container-title,published,issued,abstract,author,URL,is-referenced-by-count", "rows": min(limit, 100), "sort": "score", "order": "desc"}
-            response = requests.get("https://api.crossref.org/works", params=params, timeout=20)
+            params[{"文章标题": "query.title", "作者": "query.author", "期刊": "query.container-title"}.get(mode, "query.bibliographic")] = params.pop("query.bibliographic")
+            response = requests.get("https://api.crossref.org/works/" + quote(re.sub(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", "", keyword.strip(), flags=re.I), safe="/") if mode == "DOI" else "https://api.crossref.org/works", params=None if mode == "DOI" else params, timeout=20)
             response.raise_for_status()
-            for item in response.json().get("message", {}).get("items", []):
+            for item in ([response.json().get("message", {})] if mode == "DOI" else response.json().get("message", {}).get("items", [])):
                 parts = (item.get("published") or item.get("issued") or {}).get("date-parts", [[]])[0]
                 date = "-".join(str(n).zfill(2) for n in parts)
                 doi = item.get("DOI") or ""
                 abstract = html.unescape(re.sub(r"<[^>]+>", " ", item.get("abstract") or "")).strip()
                 authors = ", ".join(" ".join(filter(None, [a.get("given"), a.get("family")])) for a in (item.get("author") or [])[:5])
                 papers_data.append({"发表日期": date, "标题": (item.get("title") or ["No Title"])[0], "期刊名": (item.get("container-title") or ["Unknown"])[0], "领域聚类": "Crossref 未提供", "DOI": doi, "原文链接": item.get("URL") or ("https://doi.org/" + doi if doi else ""), "摘要": abstract, "作者": authors, "被引": item.get("is-referenced-by-count") or 0})
-            papers_data.sort(key=lambda row: row["发表日期"], reverse=True); st.info("OpenAlex 无结果或不可用；已查询 Crossref（仅期刊文章，按相关度选取最多 100 条并按日期展示；未提供领域分类）。")
+            papers_data.sort(key=lambda row: row["发表日期"], reverse=True); st.info("数据来自 Crossref。DOI 为精确查找；其他方式限期刊文章，先按相关性选取最多 100 条再按日期展示，元数据可能不完整。")
         except Exception:
-            st.warning("Crossref 暂不可用，请稍后重试。")
+            st.warning("Crossref 查询失败或未找到 DOI，请检查输入或稍后重试。")
             
     df = pd.DataFrame(papers_data)
     if not df.empty:
@@ -220,9 +223,9 @@ def fetch_and_process_papers(keyword, start_str, end_str, limit):
 # ==========================================
 # 5. 主程序渲染
 # ==========================================
-if st.sidebar.button("🚀 开始深度检索", type="primary", use_container_width=True):
-    st.session_state["radar_params"] = (search_keyword, start_date, end_date, max_papers)
-    st.session_state.pop("reading_page", None)
+if search_clicked:
+    st.session_state["radar_params"] = (search_keyword, start_date, end_date, max_papers); st.session_state["radar_mode"] = search_mode
+    st.session_state.pop("reading_page", None); st.session_state.pop("reading_filter", None)
     fetch_and_process_papers.clear()
 if "radar_params" in st.session_state:
     search_keyword, start_date, end_date, max_papers = st.session_state["radar_params"]
@@ -232,14 +235,14 @@ if "radar_params" in st.session_state:
         st.session_state.search_history.append(search_keyword)
     
     # 确保起始日期不晚于结束日期
-    if start_date > end_date:
-        st.error("⚠️ 起始日期不能晚于结束日期，请重新选择！")
+    if not search_keyword.strip() or (start_date > end_date and st.session_state.get("radar_mode") != "DOI"):
+        st.error("请输入检索内容，并检查日期范围。")
     else:
         start_str = start_date.strftime("%Y-%m-%d")
         end_str = end_date.strftime("%Y-%m-%d")
         
         with st.spinner(f"正在全速抓取 {start_str} 至 {end_str} 期间的大数据，可能需要十几秒，请耐心等待..."):
-            df = fetch_and_process_papers(search_keyword, start_str, end_str, max_papers)
+            df = fetch_and_process_papers(search_keyword.strip(), start_str, end_str, max_papers, st.session_state.get("radar_mode", "主题关键词"))
         
         if df.empty:
             st.error("未获取到文献。若上方有请求失败提示，请稍后重试；否则可放宽日期范围或更换关键词。")
@@ -340,4 +343,4 @@ if "radar_params" in st.session_state:
                 }
             )
 
-else: st.markdown("""<style>.guide {margin-top:1.3rem;padding:2rem;border:1px solid #dce8e8;border-radius:20px;background:#fff;box-shadow:0 8px 28px rgba(22,63,70,.06);} .guide-kicker {color:#147d7c;font-size:.75rem;font-weight:800;letter-spacing:.12em;} .guide h3 {color:#173c4b;font-size:1.5rem;margin:.5rem 0;padding:0;} .guide p {color:#526f76;line-height:1.55;margin:.4rem 0 1.3rem;} .guide-steps {display:flex;flex-wrap:wrap;gap:.75rem;} .guide-step {flex:1 1 11rem;min-width:0;padding:1rem 1.1rem;border:1px solid #e0efec;border-radius:14px;background:#f5faf9;} .guide-step b {display:block;color:#13807c;font-size:.8rem;letter-spacing:.08em;} .guide-step strong {display:block;color:#173c4b;font-size:1rem;margin:.35rem 0;} .guide-step small {color:#5c767b;font-size:.82rem;line-height:1.4;} </style><div class="guide"><div class="guide-kicker">开始探索 &nbsp; / &nbsp; GET STARTED</div><h3>发现与你相关的研究</h3><p>在左侧设置检索条件，即可查看文献、领域分布和期刊影响力。</p><div class="guide-steps"><div class="guide-step"><b>01</b><strong>输入关键词</strong><small>填写感兴趣的研究主题</small></div><div class="guide-step"><b>02</b><strong>设定日期</strong><small>选择关注的发表范围</small></div><div class="guide-step"><b>03</b><strong>开始检索</strong><small>查看文献与趋势</small></div></div></div>""", unsafe_allow_html=True)
+else: st.markdown("""<div style="background:white;border:1px solid #dce8e7;border-radius:20px;padding:1.5rem;margin-top:1rem"><div style="font-size:.75rem;letter-spacing:.12em;color:#087d7b">YOUR RESEARCH WORKSPACE</div><h3 style="margin:.4rem 0">从检索到阅读</h3><p style="color:#536b72">选择搜索方式，输入内容，再在左侧设定时间范围。</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px"><div style="background:#f1f7f6;padding:1rem;border-radius:12px"><b>01 · 发现</b><p>主题、标题、作者、期刊或 DOI</p></div><div style="background:#f1f7f6;padding:1rem;border-radius:12px"><b>02 · 阅读</b><p>查看摘要、翻译和原文链接</p></div><div style="background:#f1f7f6;padding:1rem;border-radius:12px"><b>03 · 整理</b><p>筛选、排序、观察趋势与导出 CSV</p></div></div><p style="color:#647b80;font-size:.85rem;margin-top:1rem">数据覆盖和摘要取决于来源；检索历史仅保存在当前会话。</p></div>""", unsafe_allow_html=True)
