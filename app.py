@@ -311,6 +311,11 @@ if "radar_params" in st.session_state:
             st.subheader("📋 详细文献全量数据 (可滚动查看全部)")
             df_display = df.copy()
             df_display['IF'] = df_display['IF'].fillna("未匹配")
+            export_cols = ["发表日期", "标题", "作者", "期刊名", "DOI", "原文链接", "领域聚类", "IF", "被引"]
+            export_df = df_display.reindex(columns=export_cols).copy()
+            export_df = export_df.apply(lambda col: col.map(lambda v: "'" + v if isinstance(v, str) and (v.lstrip().startswith(("=", "+", "-", "@")) or v.lstrip(" ").startswith(("\t", "\r", "\n"))) else v))
+            st.download_button("下载检索结果 CSV", export_df.to_csv(index=False).encode("utf-8-sig"), file_name="literature-results.csv", mime="text/csv")
+            st.caption("仅导出本次检索返回的元数据，不代表数据库全部结果。")
             
             # 💡 核心改动 3：大幅增加表格高度 (height=800)，实现“巨幅展示”
             st.dataframe(
