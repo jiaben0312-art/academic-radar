@@ -20,6 +20,7 @@ import datetime
 st.set_page_config(page_title="全球学术前沿雷达", page_icon="📡", layout="wide")
 st.title("📡 全球学术前沿文献雷达 (展示优化版)")
 st.markdown("已优化大数据量展示！智能提取核心领域，巨幅表格直观呈现，双独立日期精确检索。")
+st.caption("数据来自 OpenAlex，结果按发表日期排序，相关性请自行核验。IF 为内置参考值，未标注来源和年份，可能过时；未匹配不代表 IF 为零，请以官方来源为准。")
 
 if 'search_input' not in st.session_state:
     st.session_state.search_input = "photocatalysis VOCs"
@@ -53,7 +54,7 @@ with st.sidebar:
     # 💡 核心改动 1：彻底分离日期选择，变成两个独立的输入框
     st.markdown("📅 **发表日期范围**")
     today = datetime.date.today()
-    last_year = today.replace(year=today.year - 1)
+    last_year = today - datetime.timedelta(days=365)
     
     col_d1, col_d2 = st.columns(2)
     with col_d1:
@@ -86,7 +87,7 @@ super_if_dict_lower = {k.lower(): v for k, v in SUPER_IF_DICT.items()}
 # ==========================================
 # 4. 核心抓取函数
 # ==========================================
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=3600)
 def fetch_and_process_papers(keyword, start_str, end_str, limit):
     url = "https://api.openalex.org/works"
     papers_data = []
@@ -104,9 +105,9 @@ def fetch_and_process_papers(keyword, start_str, end_str, limit):
         
         try:
             response = requests.get(url, params=params, timeout=15)
-            if response.status_code != 200: break
+            if response.status_code != 200: st.warning(f"OpenAlex 请求失败（HTTP {response.status_code}），结果可能不完整。"); break
         except Exception:
-            break
+            st.warning("OpenAlex 连接失败，结果可能不完整，请稍后重试。"); break
             
         data = response.json()
         results = data.get("results", [])
@@ -145,7 +146,7 @@ def fetch_and_process_papers(keyword, start_str, end_str, limit):
             j_lower = str(journal_name).lower()
             if j_lower in super_if_dict_lower: return super_if_dict_lower[j_lower]
             for key, val in super_if_dict_lower.items():
-                if key in j_lower: return val
+                if key == j_lower: return val
             return None
         df['IF'] = df['期刊名'].apply(match_if)
     return df
