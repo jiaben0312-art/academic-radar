@@ -87,7 +87,7 @@ super_if_dict_lower = {k.lower(): v for k, v in SUPER_IF_DICT.items()}
 # ==========================================
 # 4. 核心抓取函数
 # ==========================================
-@st.cache_data(show_spinner=False, ttl=3600)
+# 每次检索重新请求，避免缓存失败或不完整的结果
 def fetch_and_process_papers(keyword, start_str, end_str, limit):
     url = "https://api.openalex.org/works"
     papers_data = []
@@ -170,7 +170,7 @@ if st.sidebar.button("🚀 开始深度检索", type="primary", use_container_wi
             df = fetch_and_process_papers(search_keyword, start_str, end_str, max_papers)
         
         if df.empty:
-            st.error("没有找到符合条件的文献，请尝试放宽日期范围或更换关键词。")
+            st.error("未获取到文献。若上方有请求失败提示，请稍后重试；否则可放宽日期范围或更换关键词。")
         else:
             st.success(f"🎉 抓取成功！共获取 {len(df)} 篇文献。")
             
