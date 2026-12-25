@@ -102,6 +102,7 @@ def render_library(df):
     months = df["发表日期"].astype(str).str[:7].value_counts().sort_index()
     fig = go.Figure(go.Bar(x=months.index, y=months.values, marker_color="#18a6a0"))
     fig.update_layout(title="发表趋势", height=230, margin=dict(l=20, r=20, t=45, b=20), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", yaxis_title="篇数")
+    fig.update_xaxes(type="category")
     st.plotly_chart(fig, use_container_width=True)
     options = st.columns(2)
     local_term = st.text_input("在阅读列表中筛选标题、作者或期刊", key="reading_filter", on_change=lambda: st.session_state.update(reading_page=1)); df = df[df[["标题", "作者", "期刊名"]].fillna("").astype(str).apply(lambda col: col.str.contains(local_term.strip(), case=False, regex=False)).any(axis=1)] if local_term.strip() else df; st.caption("此筛选仅影响阅读列表，不改变图表或 CSV。")
