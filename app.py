@@ -21,7 +21,7 @@ st.set_page_config(page_title="全球学术前沿雷达", page_icon="📡", layo
 st.markdown("""<style>.stApp {background:#f5f8fc;color:#172b46;} header[data-testid="stHeader"] {background:rgba(245,248,252,.96);} [data-testid="stMainBlockContainer"] {max-width:1600px;padding-top:5rem;padding-bottom:4rem;} section[data-testid="stSidebar"] {background:#ffffff;border-right:1px solid #dce5ef;} section[data-testid="stSidebar"] h2 {font-size:1.1rem;color:#183654;letter-spacing:.01em;} h1 {color:#102d4b;letter-spacing:-.035em;} h2,h3 {color:#183654;} .radar-eyebrow {display:inline-block;color:#176b85;background:#e0f2f4;border:1px solid #c4e4e8;border-radius:999px;padding:.35rem .8rem;font-size:.72rem;font-weight:700;letter-spacing:.12em;} [data-testid="stMetric"] {background:#fff;border:1px solid #dce5ef;border-radius:16px;padding:1.1rem 1.25rem;box-shadow:0 4px 18px rgba(31,58,87,.05);} [data-testid="stMetricValue"] {color:#123a58;} [data-testid="stAlert"] {border-radius:12px;} [data-testid="stPlotlyChart"],[data-testid="stDataFrame"] {background:#fff;border:1px solid #dce5ef;border-radius:16px;padding:.6rem;} section[data-testid="stSidebar"] [data-baseweb="input"] {background:#f7f9fc;border:1px solid #d9e3ef;border-radius:10px;} button[data-testid="stBaseButton-secondary"] {border:1px solid #d2e0eb;border-radius:10px;color:#24516b;background:#f5f9fc;} button[data-testid="stBaseButton-primary"] {border:0;border-radius:10px;background:#176b85;color:#fff;font-weight:700;} button:focus-visible {outline:3px solid #59b9ca;outline-offset:2px;} @media (max-width:700px) {[data-testid="stMainBlockContainer"] {padding-top:4.5rem;} [data-testid="stMetric"] {padding:.85rem;}}</style><div class="radar-eyebrow">RESEARCH RADAR &nbsp; / &nbsp; OPENALEX</div>""", unsafe_allow_html=True)
 st.title("全球学术前沿文献雷达")
 st.markdown("探索最新研究，查看领域分布与期刊影响力。")
-st.caption("数据来自 OpenAlex，结果按发表日期排序，相关性请自行核验。IF 为内置参考值，未标注来源和年份，可能过时；未匹配不代表 IF 为零，请以官方来源为准。")
+st.caption("数据来自 OpenAlex（备用 Crossref），结果按发表日期排序，相关性请自行核验。IF 为内置参考值，未标注来源和年份，可能过时；未匹配不代表 IF 为零，请以官方来源为准。")
 
 if 'search_input' not in st.session_state:
     st.session_state.search_input = "photocatalysis VOCs"
@@ -100,7 +100,7 @@ def translate_abstract(abstract):
     return "".join(translated)
 def render_library(df):
     st.subheader("文献阅读")
-    st.caption("按发表日期排序 · 摘要来自 OpenAlex · 链接可能受出版商访问权限限制")
+    st.caption("按发表日期排序 · 摘要来自数据源 · 链接可能受出版商访问权限限制")
     months = df["发表日期"].astype(str).str[:7].value_counts().sort_index()
     fig = go.Figure(go.Bar(x=months.index, y=months.values, marker_color="#18a6a0"))
     fig.update_layout(title="发表趋势", height=230, margin=dict(l=20, r=20, t=45, b=20), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", yaxis_title="篇数")
@@ -118,7 +118,7 @@ def render_library(df):
             with st.expander("查看摘要与中文翻译"):
                 abstract = row["摘要"]
                 if not abstract:
-                    st.info("OpenAlex 未提供摘要。")
+                    st.info("数据源未提供摘要。")
                 else:
                     st.markdown("**原文摘要**")
                     st.write(abstract)
@@ -184,7 +184,23 @@ def fetch_and_process_papers(keyword, start_str, end_str, limit):
             
         page += 1
         time.sleep(0.1) 
-        
+    if not papers_data:
+        try:
+            import html
+            params = {"query.bibliographic": keyword, "filter": f"from-pub-date:{start_str},until-pub-date:{end_str}", "select": "DOI,title,container-title,published,issued,abstract,author,URL,is-referenced-by-count", "rows": min(limit, 100), "sort": "published", "order": "desc"}
+            response = requests.get("https://api.crossref.org/works", params=params, timeout=20)
+            response.raise_for_status()
+            for item in response.json().get("message", {}).get("items", []):
+                parts = (item.get("published") or item.get("issued") or {}).get("date-parts", [[]])[0]
+                date = "-".join(str(n).zfill(2) for n in parts)
+                doi = item.get("DOI") or ""
+                abstract = html.unescape(re.sub(r"<[^>]+>", " ", item.get("abstract") or "")).strip()
+                authors = ", ".join(" ".join(filter(None, [a.get("given"), a.get("family")])) for a in (item.get("author") or [])[:5])
+                papers_data.append({"发表日期": date, "标题": (item.get("title") or ["No Title"])[0], "期刊名": (item.get("container-title") or ["Unknown"])[0], "领域聚类": "Crossref 未提供", "DOI": doi, "原文链接": item.get("URL") or ("https://doi.org/" + doi if doi else ""), "摘要": abstract, "作者": authors, "被引": item.get("is-referenced-by-count") or 0})
+            st.info("OpenAlex 无结果或不可用；已查询 Crossref（最多 100 条，未提供领域分类）。")
+        except Exception:
+            st.warning("Crossref 暂不可用，请稍后重试。")
+            
     df = pd.DataFrame(papers_data)
     if not df.empty:
         def match_if(journal_name):
